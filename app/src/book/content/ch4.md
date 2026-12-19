@@ -138,7 +138,7 @@ $IC_{95\%}(\mu) = [1,004 ; 1,156]$ g/L.
 ## 4.4 Proportion
 
 :::darija
-Nefs l'fikra dyal la moyenne, ghir $F$ (la fréquence) hiya li f l'west. 9bel ma t7seb, t2ekked mn les conditions: khassek ktr mn 5 d succès o 5 d échecs.
+Nefs l'fikra dyal la moyenne, ghir $F$ (la fréquence) hiya li f l'west. 9bel ma t7seb, t2ekked mn les conditions: khassek 3la l'a9ell 30 d l'observations, 5 d succès o 5 d échecs.
 :::
 
 :::retenir Intervalle pour p

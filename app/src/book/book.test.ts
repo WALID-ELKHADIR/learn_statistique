@@ -1,9 +1,9 @@
 import katex from 'katex'
 import { describe, expect, it } from 'vitest'
 import { chiSquare, chi2, normal, poisson, student, t, z, binomial, F } from '../engine/stats/distributions'
-import { groupedMean, groupedMedian, groupedMode, groupedQuantile, groupedVariance, quartilesCourse, variancePop, varianceCorrected, mean } from '../engine/stats/descriptive'
-import { ciDiffMeansPooled, ciMeanUnknownSigma, ciProportion, ciVariance } from '../engine/stats/intervals'
-import { chiSquareIndependence } from '../engine/stats/hypothesis'
+import { groupedCumulative, groupedMean, groupedMedian, groupedMode, groupedQuantile, groupedVariance, quartilesCourse, variancePop, varianceCorrected, mean, median, modes, weightedMean, weightedVariance } from '../engine/stats/descriptive'
+import { ciDiffMeansPooled, ciMeanKnownSigma, ciMeanUnknownSigma, ciProportion, ciVariance } from '../engine/stats/intervals'
+import { chiSquareIndependence, zTestMean, zTestProportion } from '../engine/stats/hypothesis'
 import { chapters, definitions, examById, exams, formulas, sections } from './index'
 import { figureIds } from '../components/book/figures'
 import { search } from './search'
@@ -24,13 +24,16 @@ const allText = () => [
   ...formulas.flatMap((g) => g.items.flatMap((i) => [[g.title, i.name], [g.title, i.tex]])),
 ]
 
-/** valeurs attendues d'une question d'examen, dans l'ordre */
-const vals = (qid: string) =>
-  exams
-    .flatMap((e) => e.exercises.flatMap((x) => x.questions))
-    .find((q) => q.id === qid)!
-    .fields!.map((f) => ({ v: f.value, tol: f.tol }))
+/** toutes les questions : quiz du cours et examens */
+const questions = [
+  ...sections.flatMap((s) => s.blocks.flatMap((b) => (b.t === 'quiz' ? b.questions : []))),
+  ...exams.flatMap((e) => e.exercises.flatMap((x) => x.questions)),
+]
+/** valeurs attendues d'une question, dans l'ordre */
+const vals = (qid: string) => questions.find((q) => q.id === qid)!.fields!.map((f) => ({ v: f.value, tol: f.tol }))
+const checked = new Set<string>()
 const check = (qid: string, computed: number[]) => {
+  checked.add(qid)
   const expected = vals(qid)
   expect(computed.length).toBe(expected.length)
   computed.forEach((c, i) => expect(Math.abs(c - expected[i].v), `${qid} champ ${i + 1} : ${c} / ${expected[i].v}`).toBeLessThanOrEqual(expected[i].tol + 1e-9))
@@ -53,6 +56,13 @@ describe('structure du cours', () => {
         return ''
       })
       expect(rest.includes('$'), `${where} : $ non fermé dans « ${rest.slice(0, 80)} »`).toBe(false)
+    }
+  })
+  it('chaque question a un identifiant unique, et chaque QCM une seule bonne réponse', () => {
+    expect(new Set(questions.map((q) => q.id)).size).toBe(questions.length)
+    for (const q of questions) {
+      if (q.choices) expect(q.choices.filter((c) => c.correct).length, q.id).toBe(1)
+      expect(q.answer, q.id).not.toBe('')
     }
   })
   it('les définitions sont extraites et uniques', () => {
@@ -101,10 +111,15 @@ describe('corrigés recalculés par le moteur statistique', () => {
     ]
     const v = groupedVariance(c)
     check('mini-1-2-2', [groupedMean(c), v, Math.sqrt(v), (100 * Math.sqrt(v)) / groupedMean(c)])
+    check('mini-1-2-1', [(8 * 10) / 20])
     const num = (r: unknown) => (typeof r === 'number' ? r : (r as { value: number }).value)
     check('mini-1-2-3', [num(groupedMedian(c)), num(groupedQuantile(c, 0.25)), num(groupedQuantile(c, 0.75)), num(groupedMode(c))])
   })
   it('mini-examen 2', () => {
+    const [x, p] = [[0, 1, 2, 3], [0.1, 0.3, 0.4, 0.2]]
+    check('mini-2-1-1', [p[0] + p[1], p[2] + p[3]])
+    check('mini-2-1-2', [weightedMean(x, p), weightedVariance(x, p)])
+    check('mini-2-1-3', [5 - 2 * weightedMean(x, p), 4 * weightedVariance(x, p)])
     check('mini-2-2-1', [binomial.pmf(0, 10, 0.2), binomial.cdf(1, 10, 0.2), 2, 1.6])
     check('mini-2-2-2', [poisson.pmf(0, 1.5), 1 - poisson.cdf(1, 1.5)])
     check('mini-2-3-1', [1 - normal.cdf(1), normal.cdf(1) - normal.cdf(-1)])
@@ -122,16 +137,24 @@ describe('corrigés recalculés par le moteur statistique', () => {
     const p = ciProportion({ k: 210, n: 600, level: 0.95 })
     check('mini-4-2-1', [0.35, p.lower!, p.upper!])
     check('mini-4-2-2', [Math.ceil((1.96 ** 2 * 0.25) / 0.03 ** 2)])
+    check('mini-4-3-1', [(14 * 64 + 11 * 49) / 25])
     const d = ciDiffMeansPooled({ x1: 78, x2: 72, s1Star2: 64, s2Star2: 49, n1: 15, n2: 12, level: 0.95 })
     check('mini-4-3-2', [d.lower!, d.upper!])
   })
   it('mini-examen 5', () => {
+    check('mini-5-1-1', [(19.2 - 20) / (2.4 / 6)])
     const zz = 0.03 / Math.sqrt((0.05 * 0.95) / 300)
     check('mini-5-2-1', [zz, 1 - normal.cdf(zz)])
     const k = chiSquareIndependence([[30, 45, 25], [20, 25, 55]], 0.05)
     check('mini-5-3-1', [k.statistic, 2])
   })
   it('examen blanc', () => {
+    const [k, w] = [[1, 2, 3, 4], [1, 2, 3, 4]]
+    check('blanc-1-1', [1 / 10])
+    check('blanc-1-2', [weightedMean(k, w), weightedVariance(k, w)])
+    check('blanc-1-3', [2 * weightedMean(k, w) - 1, 4 * weightedVariance(k, w)])
+    check('blanc-1-4', [weightedMean(k, w), weightedVariance(k, w) / 25])
+    check('blanc-2-6', [mean([9.2, 10.5, 11.1, 9.8, 10.4].map((x) => (x - 10) ** 2))])
     const s = Math.sqrt(24)
     const m = ciMeanUnknownSigma({ xbar: 248.6, sStar: s, n: 25, level: 0.95 })
     check('blanc-3-1', [s])
@@ -141,6 +164,61 @@ describe('corrigés recalculés par le moteur statistique', () => {
     check('blanc-3-4', [Math.ceil((1.96 * 4.9) ** 2)])
     check('blanc-4-1', [(248.6 - 250) / (s / 5)])
     check('blanc-5-1', [chiSquareIndependence([[48, 12], [36, 24]], 0.05).statistic, 1])
+  })
+  it('quiz des chapitres 0 et 1', () => {
+    check('0-2-2', [40 / Math.sqrt(64)])
+    check('0-3-2', [(5 / 4) * 8])
+    const api = [4, 7, 4, 3, 2].map((n, i) => ({ a: 100 + 50 * i, b: 150 + 50 * i, n }))
+    const F2 = groupedCumulative(api)[1].Fplus
+    check('1-2-2', [1 - F2])
+    check('1-2-3', [F2 + (4 + 3 + 2) / 20])
+    check('1-3-2', [(10 * 10) / 20])
+    const x = [2, 2, 3, 8, 10]
+    check('1-4-1', [mean(x), median(x), modes(x)[0]])
+    const v = variancePop([4, 6, 8])
+    check('1-5-1', [v, Math.sqrt(v), (100 * Math.sqrt(v)) / 6])
+  })
+  it('quiz du chapitre 2', () => {
+    const primitive = (x: number) => x ** 2 / 4
+    check('2-1-1', [primitive(2) - primitive(0)])
+    check('2-1-2', [primitive(1) - primitive(0)])
+    check('2-2-1', [mean([2, 4]), mean([4, 16]), variancePop([2, 4])])
+    check('2-2-2', [3 * mean([2, 4]) - 2, 9 * variancePop([2, 4])])
+    check('2-2-3', [0.49 / 2])
+    check('2-3-4', [binomial.pmf(1, 4, 0.1), 4 * 0.1, 4 * 0.1 * 0.9])
+    check('2-3-5', [poisson.pmf(0, 2), 1 - poisson.pmf(0, 2)])
+    check('2-4-1', [5, 10 ** 2 / 12, 3 / 10])
+    check('2-4-2', [1 / 0.5, Math.exp(-0.5 * 2)])
+    check('2-5-1', [normal.cdf((58 - 50) / 4), normal.cdf(1) - normal.cdf(-1)])
+    check('2-5-2', [50 + 4 * z(0.95)])
+    check('2-6-1', [t(20, 0.975), chi2(4, 0.95)])
+  })
+  it('quiz des chapitres 3 et 4', () => {
+    check('3-2-1', [12 ** 2 / 36, 12 / Math.sqrt(36)])
+    check('3-2-2', [(10 / 9) * 9])
+    check('3-3-2', [3 + 1 ** 2])
+    check('3-3-3', [5 / 2])
+    check('3-5-1', [mean([1, 0, 1, 1, 0])])
+    check('3-5-2', [1 / 4])
+    check('3-7-2', [1 / 2])
+    check('4-1-3', [z(0.95)])
+    const m = ciMeanKnownSigma({ xbar: 40, sigma: 5, n: 25, level: 0.95 })
+    check('4-2-1', [m.lower, m.upper])
+    check('4-3-2', [Math.sqrt((9 / 8) * 8)])
+    const p = ciProportion({ k: 50, n: 200, level: 0.95 })
+    check('4-4-1', [p.lower, p.upper])
+    check('4-6-1', [Math.ceil((1.96 * 10) ** 2)])
+  })
+  it('quiz du chapitre 5', () => {
+    check('5-3-1', [z(0.995), z(0.95), t(9, 0.975)])
+    check('5-5-1', [zTestMean({ xbar: 52, mu0: 50, sigma: 8, n: 64, alpha: 0.05, side: 'two' }).statistic])
+    check('5-6-1', [zTestProportion({ phat: 0.58, p0: 0.5, n: 100, alpha: 0.05, side: 'two' }).statistic])
+    check('5-7-1', [(10 * 18) / 9])
+    check('5-10-1', [(3 - 1) * (4 - 1)])
+    check('5-10-2', [(80 * 50) / 200])
+  })
+  it('aucune réponse chiffrée n’échappe au contrôle', () => {
+    expect(questions.filter((q) => q.fields && !checked.has(q.id)).map((q) => q.id)).toEqual([])
   })
   it('exemples du cours', () => {
     const near = (a: number, b: number, d = 3) => expect(a).toBeCloseTo(b, d)
