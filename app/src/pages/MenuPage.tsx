@@ -5,7 +5,7 @@ import { Icon } from '../components/ui/Icon'
 export default function MenuPage() {
   return (
     <div className="page-narrow">
-      <PageHead title="Toutes les sections" />
+      <PageHead title="Toutes les pages" />
       {allNavGroups.map((g) => (
         <section key={g.label} style={{ marginBottom: 20 }}>
           <h3>{g.label}</h3>

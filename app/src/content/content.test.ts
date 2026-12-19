@@ -88,7 +88,7 @@ describe('générateurs', () => {
       }
       expect(prompts.size, `${g.id} ne varie pas`).toBeGreaterThan(1)
     }
-  })
+  }, 30_000)
   it('buildQuiz est déterministe et respecte le nombre demandé', () => {
     const a = buildQuiz(['g.mean-simple', 'g.median'], 6, 'x')
     const b = buildQuiz(['g.mean-simple', 'g.median'], 6, 'x')

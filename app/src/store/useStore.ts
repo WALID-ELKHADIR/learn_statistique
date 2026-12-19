@@ -43,12 +43,42 @@ interface Actions {
   finishProfessor: (exId: string, perfect: boolean) => void
   completeDaily: () => void
   addActivity: (minutes: number) => void
+  updateBook: (f: (b: BookState) => Partial<BookState>) => void
   dismissToast: (id: number) => void
   resetAll: () => void
   importState: (json: string) => boolean
 }
 
+export interface ExamRun {
+  timed: boolean
+  startedAt: number
+  submittedAt?: number
+  /** réponses numériques saisies, par question */
+  inputs: Record<string, string[]>
+  /** points attribués, par question */
+  marks: Record<string, number>
+  /** corrections ouvertes */
+  shown: string[]
+}
+
+/** Progression dans le cours de révision */
+export interface BookState {
+  done: Record<string, number>
+  last?: string
+  /** première réponse à chaque question de quiz */
+  quiz: Record<string, boolean>
+  /** définitions : sue ou à revoir */
+  known: Record<string, boolean>
+  runs: Record<string, ExamRun>
+  /** meilleure note sur 20 par examen */
+  best: Record<string, number>
+  size: 0 | 1 | 2
+}
+
+export const emptyBook = (): BookState => ({ done: {}, quiz: {}, known: {}, runs: {}, best: {}, size: 1 })
+
 export interface StoreState extends LearningState {
+  book: BookState
   profile: Profile
   theme: Theme
   toasts: Toast[]
@@ -82,6 +112,8 @@ export const useStore = create<StoreState & Actions>()(
 
       return {
         ...emptyLearningState(),
+        openAccess: true,
+        book: emptyBook(),
         profile: defaultProfile,
         theme: 'system',
         toasts: [],
@@ -174,16 +206,18 @@ export const useStore = create<StoreState & Actions>()(
           set({ activity: { ...s.activity, [k]: (s.activity[k] ?? 0) + minutes } })
         },
 
+        updateBook: (f) => set((s) => ({ book: { ...s.book, ...f(s.book) } })),
+
         dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 
-        resetAll: () => set({ ...emptyLearningState(), profile: defaultProfile, toasts: [] }),
+        resetAll: () => set({ ...emptyLearningState(), openAccess: true, book: emptyBook(), profile: defaultProfile, toasts: [] }),
 
         importState: (json) => {
           try {
             const data = JSON.parse(json)
             const st = data.state ?? data
             if (!st || typeof st !== 'object' || !Array.isArray(st.attempts) || typeof st.lessons !== 'object') return false
-            set({ ...emptyLearningState(), ...st, toasts: [] })
+            set({ ...emptyLearningState(), openAccess: true, ...st, book: { ...emptyBook(), ...st.book }, toasts: [] })
             return true
           } catch {
             return false
@@ -193,7 +227,9 @@ export const useStore = create<StoreState & Actions>()(
     },
     {
       name: 'learnstatistique-v1',
-      version: 1,
+      version: 2,
+      // v2 : le cours de révision arrive et tout le contenu devient accessible
+      migrate: (old) => ({ ...(old as StoreState), openAccess: true, book: emptyBook() }),
       partialize: (s) => {
         const { toasts: _t, ...rest } = s
         void _t

@@ -1,9 +1,8 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { dueCards } from '../engine/learning/srs'
-import { levelInfo } from '../engine/learning/xp'
+import { chapters, sectionPath } from '../book'
 import { useStore } from '../store/useStore'
-import { Progress } from './ui/Badges'
+import { SearchDialog } from './book/SearchDialog'
 import { Icon } from './ui/Icon'
 
 export function BrandMark() {
@@ -16,44 +15,73 @@ export function BrandMark() {
   )
 }
 
-const groups: { label: string; items: { to: string; label: string; icon: string; end?: boolean }[] }[] = [
-  {
-    label: 'Apprendre',
-    items: [
-      { to: '/', label: 'Accueil', icon: 'home', end: true },
-      { to: '/carte', label: 'Carte du parcours', icon: 'map' },
-      { to: '/chapitres', label: 'Chapitres', icon: 'book' },
-      { to: '/labo', label: 'Laboratoire visuel', icon: 'lab' },
-    ],
-  },
-  {
-    label: 'S’entraîner',
-    items: [
-      { to: '/professeur', label: 'Exercices du professeur', icon: 'scroll' },
-      { to: '/entrainement', label: 'Entraînement', icon: 'pencil' },
-      { to: '/defi', label: 'Défi du jour', icon: 'flame' },
-      { to: '/revision', label: 'Révision', icon: 'cards' },
-      { to: '/faiblesses', label: 'Mes faiblesses', icon: 'target' },
-    ],
-  },
-  {
-    label: 'Suivre',
-    items: [
-      { to: '/progression', label: 'Progression', icon: 'chart' },
-      { to: '/succes', label: 'Succès', icon: 'trophy' },
-    ],
-  },
-  {
-    label: 'Outils',
-    items: [
-      { to: '/quel-test', label: 'Quel test utiliser ?', icon: 'compass' },
-      { to: '/sources', label: 'Sources et audit', icon: 'source' },
-      { to: '/parametres', label: 'Paramètres', icon: 'settings' },
-    ],
-  },
+type NavItem = { to: string; label: string; icon: string; end?: boolean }
+const train: NavItem[] = [
+  { to: '/examens', label: 'Examens', icon: 'scroll' },
+  { to: '/professeur', label: 'TD du professeur', icon: 'book' },
+  { to: '/definitions', label: 'Définitions', icon: 'cards' },
+]
+const tools: NavItem[] = [
+  { to: '/formulaire', label: 'Formulaire', icon: 'source' },
+  { to: '/tables', label: 'Tables', icon: 'chart' },
+  { to: '/labo', label: 'Laboratoire', icon: 'lab' },
+  { to: '/quel-test', label: 'Quel test utiliser ?', icon: 'compass' },
+]
+const more: NavItem[] = [
+  { to: '/parcours', label: 'Tableau de bord du parcours', icon: 'home' },
+  { to: '/carte', label: 'Carte des 39 leçons', icon: 'map' },
+  { to: '/chapitres', label: 'Leçons détaillées', icon: 'book' },
+  { to: '/entrainement', label: 'Exercices à volonté', icon: 'pencil' },
+  { to: '/revision', label: 'Révision espacée', icon: 'refresh' },
+  { to: '/defi', label: 'Défi du jour', icon: 'flame' },
+  { to: '/faiblesses', label: 'Mes faiblesses', icon: 'target' },
+  { to: '/progression', label: 'Progression', icon: 'chart' },
+  { to: '/succes', label: 'Succès', icon: 'trophy' },
+  { to: '/sources', label: 'Sources et audit', icon: 'source' },
+  { to: '/parametres', label: 'Paramètres', icon: 'settings' },
 ]
 
-export const allNavGroups = groups
+/** Toutes les pages, pour le menu complet (seule navigation complète sur mobile). */
+export const allNavGroups: { label: string; items: NavItem[] }[] = [
+  { label: 'S’entraîner', items: train },
+  { label: 'Outils', items: tools },
+  { label: 'Parcours détaillé et suivi', items: more },
+]
+
+function Course() {
+  const done = useStore((s) => s.book.done)
+  const { pathname } = useLocation()
+  const here = /^\/cours\/(\d)/.exec(pathname)?.[1]
+  return (
+    <nav aria-label="Le cours">
+      <div className="nav-group">Le cours</div>
+      {chapters.map((c) => {
+        const n = c.sections.filter((s) => done[s.id]).length
+        return (
+          <div key={c.n} style={{ '--ch': c.color } as CSSProperties}>
+            <NavLink to={`/cours/${c.n}`} end className="nav-link nav-ch">
+              <span className="nav-n" data-full={n === c.sections.length || undefined}>
+                {c.n}
+              </span>
+              {c.title}
+            </NavLink>
+            {here === String(c.n) && (
+              <ul className="nav-sections">
+                {c.sections.map((s) => (
+                  <li key={s.id}>
+                    <NavLink to={sectionPath(s)} data-done={!!done[s.id] || undefined}>
+                      {s.title}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })}
+    </nav>
+  )
+}
 
 function Toasts() {
   const toasts = useStore((s) => s.toasts)
@@ -81,20 +109,48 @@ function Toasts() {
   )
 }
 
+function Links({ label, items }: { label: string; items: NavItem[] }) {
+  return (
+    <nav aria-label={label}>
+      <div className="nav-group">{label}</div>
+      {items.map((it) => (
+        <NavLink key={it.to} to={it.to} end={it.end} className="nav-link">
+          <Icon name={it.icon} />
+          {it.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
-  const xp = useStore((s) => s.xpLog.reduce((a, e) => a + e.amount, 0))
-  const srs = useStore((s) => s.srs)
-  const name = useStore((s) => s.profile.name)
-  const due = dueCards(srs, Date.now()).length
-  const lv = levelInfo(xp)
   const loc = useLocation()
+  const [searching, setSearching] = useState(false)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [loc.pathname])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearching((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <div className="app">
-      <a href="#contenu" className="sr-only">
+      <a
+        href="#contenu"
+        className="sr-only skip"
+        onClick={(e) => {
+          // le routeur utilise le « # » : on déplace le focus sans changer d'adresse
+          e.preventDefault()
+          document.getElementById('contenu')?.focus()
+        }}
+      >
         Aller au contenu
       </a>
       <aside className="sidebar" aria-label="Navigation principale">
@@ -102,55 +158,50 @@ export function Layout({ children }: { children: ReactNode }) {
           <BrandMark />
           LearnStatistique
         </Link>
-        {groups.map((g) => (
-          <nav key={g.label} aria-label={g.label}>
-            <div className="nav-group">{g.label}</div>
-            {g.items.map((it) => (
-              <NavLink key={it.to} to={it.to} end={it.end} className="nav-link">
-                <Icon name={it.icon} />
-                {it.label}
-                {it.to === '/revision' && due > 0 && <span className="nav-badge" aria-label={`${due} révisions dues`}>{due}</span>}
-              </NavLink>
-            ))}
-          </nav>
-        ))}
+        <button type="button" className="nav-search" onClick={() => setSearching(true)}>
+          Rechercher
+          <kbd>Ctrl K</kbd>
+        </button>
+        <Course />
+        <Links label="S’entraîner" items={train} />
+        <Links label="Outils" items={tools} />
         <div className="sidebar-foot">
-          <Link to="/succes" style={{ color: 'inherit', textDecoration: 'none' }}>
-            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-              <span className="small" style={{ fontWeight: 700 }}>
-                {name ? `${name} · ` : ''}Niveau {lv.level}
-              </span>
-              <span className="tiny muted">{xp} XP</span>
-            </div>
-            <Progress value={lv.progress} tone="saffron" label={`Progression vers le niveau ${lv.level + 1}`} />
-          </Link>
+          <NavLink to="/menu" className="nav-link">
+            <Icon name="bars" />
+            Parcours détaillé et suivi
+          </NavLink>
+          <NavLink to="/parametres" className="nav-link">
+            <Icon name="settings" />
+            Paramètres
+          </NavLink>
         </div>
       </aside>
-      <main id="contenu" className="main">
+      <main id="contenu" className="main" tabIndex={-1}>
         {children}
       </main>
       <nav className="bottom-nav" aria-label="Navigation mobile">
-        <NavLink to="/" end>
-          <Icon name="home" />
-          Accueil
+        <NavLink to="/" className={() => (loc.pathname === '/' || loc.pathname.startsWith('/cours') ? 'active' : '')}>
+          <Icon name="book" />
+          Cours
         </NavLink>
-        <NavLink to="/carte">
-          <Icon name="map" />
-          Carte
-        </NavLink>
-        <NavLink to="/professeur">
+        <NavLink to="/examens" className={() => (loc.pathname.startsWith('/examen') ? 'active' : '')}>
           <Icon name="scroll" />
-          TD
+          Examens
         </NavLink>
-        <NavLink to="/revision">
+        <NavLink to="/definitions">
           <Icon name="cards" />
-          Révision{due > 0 ? ` (${due})` : ''}
+          Définitions
         </NavLink>
+        <button type="button" onClick={() => setSearching(true)}>
+          <Icon name="search" />
+          Chercher
+        </button>
         <NavLink to="/menu">
-          <Icon name="bars" />
+          <Icon name="menu" />
           Plus
         </NavLink>
       </nav>
+      <SearchDialog open={searching} onClose={() => setSearching(false)} />
       <Toasts />
     </div>
   )

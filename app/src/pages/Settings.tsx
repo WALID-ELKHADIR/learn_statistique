@@ -31,11 +31,7 @@ export default function Settings() {
       <PageHead title="Paramètres" />
       <div className="stack" style={{ gap: 16 }}>
         <section className="card stack">
-          <h3 style={{ margin: 0 }}>Profil</h3>
-          <label className="stack" style={{ gap: 4 }}>
-            <span className="small">Prénom</span>
-            <input className="input" value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} />
-          </label>
+          <h3 style={{ margin: 0 }}>Affichage</h3>
           <div className="stack" style={{ gap: 4 }}>
             <span className="small">Thème</span>
             <Seg<Theme> label="Thème" value={theme} onChange={setTheme} options={[{ id: 'system', label: 'Système' }, { id: 'light', label: 'Clair' }, { id: 'dark', label: 'Sombre' }]} />
@@ -47,9 +43,9 @@ export default function Settings() {
         </section>
 
         <section className="card stack">
-          <h3 style={{ margin: 0 }}>Mode examen</h3>
+          <h3 style={{ margin: 0 }}>Accès aux leçons détaillées</h3>
           <p className="small muted" style={{ margin: 0 }}>
-            Ouvre tous les chapitres, leçons, évaluations et TD sans attendre les prérequis — utile à l’approche d’un examen. Les statuts « terminé » et « maîtrisé » restent calculés strictement sur vos résultats.
+            Le cours, les examens et les définitions sont toujours ouverts. Ce réglage concerne les 39 leçons détaillées et les TD : décoché, il faut valider chaque étape avant la suivante. Les statuts « terminé » et « maîtrisé » restent calculés strictement sur vos résultats.
           </p>
           <label className="row">
             <input type="checkbox" checked={openAccess} onChange={(e) => setOpenAccess(e.target.checked)} />
