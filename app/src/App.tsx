@@ -1,10 +1,18 @@
+import { MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useStore } from './store/useStore'
-import Dashboard from './pages/Dashboard'
-import Onboarding from './pages/Onboarding'
+import Home from './pages/book/Home'
 
+const Reader = lazy(() => import('./pages/book/Reader'))
+const ChapterHome = lazy(() => import('./pages/book/ChapterHome'))
+const ExamList = lazy(() => import('./pages/book/Exam').then((m) => ({ default: m.ExamList })))
+const ExamPage = lazy(() => import('./pages/book/Exam').then((m) => ({ default: m.ExamPage })))
+const Definitions = lazy(() => import('./pages/book/Definitions'))
+const Formulaire = lazy(() => import('./pages/book/Formulaire'))
+const Tables = lazy(() => import('./pages/book/Tables'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
 const MapPage = lazy(() => import('./pages/MapPage'))
 const Chapters = lazy(() => import('./pages/Chapters'))
 const ChapterPage = lazy(() => import('./pages/ChapterPage'))
@@ -64,14 +72,21 @@ function useActivity() {
 export default function App() {
   useTheme()
   useActivity()
-  const onboarded = useStore((s) => s.profile.onboarded)
-  if (!onboarded) return <Onboarding />
   return (
+    <MotionConfig reducedMotion="user">
     <HashRouter>
       <Layout>
         <Suspense fallback={<p className="muted">Chargement…</p>}>
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/cours/:n" element={<ChapterHome />} />
+            <Route path="/cours/:n/:id" element={<Reader />} />
+            <Route path="/examens" element={<ExamList />} />
+            <Route path="/examen/:id" element={<ExamPage />} />
+            <Route path="/definitions" element={<Definitions />} />
+            <Route path="/formulaire" element={<Formulaire />} />
+            <Route path="/tables" element={<Tables />} />
+            <Route path="/parcours" element={<Dashboard />} />
             <Route path="/carte" element={<MapPage />} />
             <Route path="/chapitres" element={<Chapters />} />
             <Route path="/chapitre/:id" element={<ChapterPage />} />
@@ -97,5 +112,6 @@ export default function App() {
         </Suspense>
       </Layout>
     </HashRouter>
+    </MotionConfig>
   )
 }

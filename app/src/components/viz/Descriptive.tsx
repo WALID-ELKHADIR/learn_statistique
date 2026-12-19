@@ -211,7 +211,7 @@ export function CumulativeCurve(props: { kind: 'discrete' | 'continuous'; values
             <g key={p}>
               <line x1={f.m.l} x2={sx(f, v)} y1={sy(f, p)} y2={sy(f, p)} stroke="var(--saffron)" strokeDasharray="4 3" />
               <line x1={sx(f, v)} x2={sx(f, v)} y1={sy(f, p)} y2={sy(f, 0)} stroke="var(--saffron)" strokeDasharray="4 3" />
-              <text x={sx(f, v)} y={sy(f, 0) - 6} dx={4} style={{ fill: 'var(--supp)', fontWeight: 700 }}>
+              <text x={f.m.l + 6} y={sy(f, p) - 6} style={{ fill: 'var(--supp)', fontWeight: 700 }}>
                 {p === 0.5 ? 'Me' : p === 0.25 ? 'Q1' : 'Q3'} = {fmt(v, 2)}
               </text>
             </g>

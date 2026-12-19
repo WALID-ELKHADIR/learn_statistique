@@ -11,16 +11,10 @@ import { nextAction, overallProgress, stageProgress } from '../engine/learning/p
 import { dueCards } from '../engine/learning/srs'
 import { activeErrors, weakConcepts } from '../engine/learning/weakness'
 import { levelInfo, levelTitle } from '../engine/learning/xp'
-import { useLearning, useStore } from '../store/useStore'
-
-function greeting() {
-  const h = new Date().getHours()
-  return h < 5 ? 'Bonsoir' : h < 18 ? 'Bonjour' : 'Bonsoir'
-}
+import { useLearning } from '../store/useStore'
 
 export default function Dashboard() {
   const s = useLearning()
-  const name = useStore((st) => st.profile.name)
   const now = Date.now()
   const today = dayKey(now)
   const next = nextAction(s)
@@ -49,7 +43,7 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <PageHead title={`${greeting()}${name ? ` ${name}` : ''}.`}>
+      <PageHead title="Parcours détaillé">
         <p>
           {pct(overallProgress(s))} du parcours accompli · niveau {lv.level}, {levelTitle(lv.level).toLowerCase()}
         </p>

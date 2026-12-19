@@ -55,3 +55,18 @@ Toutes les valeurs numériques citées (quantiles, IC du TD 2, exemples du cours
 ## 5. Contenu complémentaire (badge « Complément »)
 
 Explications intuitives en darija, exemples supplémentaires, visualisations, exercices générés, chapitres A5, B1, B2, C4, C5, boîte à moustaches, assistant « Quel test utiliser ? » (partie tests). Ce contenu aide à comprendre le cours ; il ne le remplace pas et ne prétend pas en faire partie.
+
+## 6. Le cours de révision (`app/src/book/`)
+
+Depuis décembre 2026, la page d'accueil est un cours court en 6 chapitres, tiré d'un résumé de révision du module et recoupé avec les documents ci-dessus. Le résumé lui-même n'est pas dans le dépôt.
+
+| Chapitre | Sections | Documents du professeur |
+|----------|----------|-------------------------|
+| 0 Introduction | 3 | aucun (mise en contexte) |
+| 1 Statistique descriptive | 6 | `cours-stat-desc` |
+| 2 Variables aléatoires et lois | 7 | `cours-va` |
+| 3 Estimation ponctuelle | 9 | `cours-ep`, `td1-ep` |
+| 4 Intervalles de confiance | 9 | `cours-ic`, `td2-ic` |
+| 5 Tests d'hypothèses | 11 | **aucun pour l'instant**, signalé en 5.1 |
+
+La notation est celle des TD (section 3). Les examens sont des sujets d'entraînement, pas des sujets officiels. Leurs réponses chiffrées et les tables sont recalculées par le moteur statistique dans `src/book/book.test.ts`.

@@ -29,11 +29,14 @@ export function ticks(a: number, b: number, n = 6): number[] {
 
 export const fmt = (x: number, d = 2) => Number(x.toFixed(d)).toLocaleString('fr-FR', { maximumFractionDigits: d })
 
+/** on coupe les courbes qui partent à l'infini un peu au-dessus du cadre (valable aussi quand l'axe est négatif) */
+const cap = (f: Frame) => f.y1 + (f.y1 - f.y0) / 2
+
 export function curvePath(f: Frame, fn: (x: number) => number, a = f.x0, b = f.x1, n = 240): string {
   let d = ''
   for (let i = 0; i <= n; i++) {
     const x = a + ((b - a) * i) / n
-    const y = Math.min(fn(x), f.y1 * 1.5)
+    const y = Math.min(fn(x), cap(f))
     if (!Number.isFinite(y)) continue
     d += `${d ? 'L' : 'M'}${sx(f, x).toFixed(1)},${sy(f, y).toFixed(1)}`
   }
@@ -48,7 +51,7 @@ export function areaPath(f: Frame, fn: (x: number) => number, a: number, b: numb
   let d = `M${sx(f, lo).toFixed(1)},${sy(f, 0).toFixed(1)}`
   for (let i = 0; i <= n; i++) {
     const x = lo + ((hi - lo) * i) / n
-    const y = Math.min(fn(x), f.y1 * 1.5)
+    const y = Math.min(fn(x), cap(f))
     if (Number.isFinite(y)) d += `L${sx(f, x).toFixed(1)},${sy(f, y).toFixed(1)}`
   }
   return d + `L${sx(f, hi).toFixed(1)},${sy(f, 0).toFixed(1)}Z`
