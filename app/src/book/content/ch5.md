@@ -272,6 +272,7 @@ Un test **bilatéral** au seuil $\alpha$ de $H_0 : \theta = \theta_0$ rejette $H
 
 - Batteries : $860 \notin [840,2 ; 859,8]$, donc on rejette $\mu = 860$.
 - TD n°2, ex. 5 : $0 \notin [112 ; 1288]$, donc on rejette $\mu_A = \mu_B$.
+- Pour une **proportion**, le lien est seulement approché : le test utilise $p_0$ au dénominateur, l'intervalle utilise $F$.
 :::
 
 @fig batteries | Le même curseur qu'au début : sortir de l'intervalle et rejeter, c'est la même chose.
@@ -349,7 +350,7 @@ $$\chi^2 = \frac{7,5^2}{52,5} \times 2 + \frac{7,5^2}{47,5} \times 2 \approx 4,5
 
 avec $\nu = (2-1)(2-1) = 1$ et $\chi^2_{1;0,95} = 3,841$.
 --
-$4,51 > 3,841$ : on rejette l'indépendance au seuil de 5 %, l'usage de l'IA dépend du genre dans cet échantillon.
+$4,51 > 3,841$ : on rejette l'indépendance au seuil de 5 % : le genre et l'usage de l'IA sont liés. Le test montre un lien, pas une cause.
 :::
 
 @fig khi2 | Change les effectifs observés : les effectifs théoriques, le $\chi^2$ et la décision se recalculent.

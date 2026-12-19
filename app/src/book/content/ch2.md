@@ -274,7 +274,7 @@ On divise par l'**écart-type** $\sigma$, pas par la variance $\sigma^2$. Dans $
 ## 2.6 Khi-deux, Student, Fisher
 
 :::darija
-**Khi-deux**: majmou3 dyal des carrés, dakchi 3lach dima positif, o kankhdmou bih m3a la variance. **Student**: b7al la normale walakin l'atraf dyalha tkhan, 7it ma kan3rfouch $\sigma$. **Fisher**: kat9aren jouj variances.
+**Khi-deux**: majmou3 dyal les carrés, dakchi 3lach dima positif, o kankhdmou bih m3a la variance. **Student**: b7al la normale walakin l'atraf dyalha tkhan, 7it ma kan3rfouch $\sigma$. **Fisher**: kat9aren jouj variances.
 :::
 
 :::retenir Trois lois dérivées de la normale
